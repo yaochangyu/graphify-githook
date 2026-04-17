@@ -7,3 +7,6 @@ GRAPHIFY_AGENT="claude"
 
 # graphify skill 名稱
 GRAPHIFY_SKILL="graphify"
+
+# graph-hub 根目錄
+GRAPH_HUB="/mnt/d/graph-hub"

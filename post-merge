@@ -1,39 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 預設值
-GRAPHIFY_AGENT="claude"
-GRAPHIFY_SKILL="graphify"
-
-# 載入使用者設定（可覆蓋預設值）
+# 載入使用者設定
 [[ -f "$HOME/.graphify-hookrc" ]] && source "$HOME/.graphify-hookrc"
 
-LAB_ROOT="/mnt/d/lab"
-GRAPH_HUB="/mnt/d/graph-hub"
+# 預設值（環境變數與 hookrc 皆可覆蓋）
+GRAPHIFY_AGENT="${GRAPHIFY_AGENT:-claude}"
+GRAPHIFY_SKILL="${GRAPHIFY_SKILL:-graphify}"
+GRAPH_HUB="${GRAPH_HUB:-/mnt/d/graph-hub}"
+
 LOG_FILE="/tmp/graphify-hook.log"
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-
-# 路徑轉換：去除 /mnt/d/lab/ 前綴
-if [[ "$REPO_ROOT" != "$LAB_ROOT/"* ]]; then
-    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] SKIP: $REPO_ROOT is not under $LAB_ROOT" >> "$LOG_FILE"
-    exit 0
-fi
-
-REL_PATH="${REPO_ROOT#"$LAB_ROOT/"}"
-GRAPH_DIR="$GRAPH_HUB/$REL_PATH"
-REPO_NAME="$(basename "$REPO_ROOT")"
+CURRENT_DIR="$(pwd)"
+GRAPH_DIR="${GRAPH_HUB}${CURRENT_DIR}"
+REPO_NAME="$(basename "$CURRENT_DIR")"
 LOCK_FILE="/tmp/graphify-${REPO_NAME}.lock"
 
 # 未初始化則跳過
 if [[ ! -f "$GRAPH_DIR/graphify-out/graph.json" ]]; then
-    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] SKIP (not initialized): $REPO_ROOT -> $GRAPH_DIR" >> "$LOG_FILE"
+    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] SKIP (not initialized): $CURRENT_DIR -> $GRAPH_DIR" >> "$LOG_FILE"
     exit 0
 fi
 
 # Lock 防止重複觸發
 if [[ -f "$LOCK_FILE" ]]; then
-    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] SKIP (lock exists): $REPO_ROOT" >> "$LOG_FILE"
+    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] SKIP (lock exists): $CURRENT_DIR" >> "$LOG_FILE"
     exit 0
 fi
 
@@ -43,9 +34,9 @@ mkdir -p "$GRAPH_DIR"
 
 (
     cd "$GRAPH_DIR"
-    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] START: $REPO_ROOT -> $GRAPH_DIR" >> "$LOG_FILE"
-    $GRAPHIFY_AGENT -p "/$GRAPHIFY_SKILL $REPO_ROOT --update" >> "$LOG_FILE" 2>&1
-    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] DONE: $REPO_ROOT" >> "$LOG_FILE"
+    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] START: $CURRENT_DIR -> $GRAPH_DIR" >> "$LOG_FILE"
+    $GRAPHIFY_AGENT -p "/$GRAPHIFY_SKILL $CURRENT_DIR --update" >> "$LOG_FILE" 2>&1
+    echo "[$(date '+%Y-%m-%dT%H:%M:%S')] DONE: $CURRENT_DIR" >> "$LOG_FILE"
     rm -f "$LOCK_FILE"
 ) &
 

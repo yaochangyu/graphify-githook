@@ -4,15 +4,17 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/post-merge"
 LOG_FILE="/tmp/graphify-hook.log"
-TEST_REPO="/mnt/d/lab/test-graphify-hook-tmp"
-GRAPH_DIR="/mnt/d/graph-hub/test-graphify-hook-tmp"
+TEST_REPO="/tmp/test-graphify-hook-tmp"
+GRAPH_HUB_TMP="/tmp/test-graph-hub"
+GRAPH_DIR="${GRAPH_HUB_TMP}${TEST_REPO}"
 MOCK_BIN="/tmp/graphify-mock-bin"
+REPO_NAME="$(basename "$TEST_REPO")"
 PASS=0
 FAIL=0
 
 cleanup() {
-    rm -rf "$TEST_REPO" "$GRAPH_DIR" "$MOCK_BIN"
-    rm -f "/tmp/graphify-test-graphify-hook-tmp.lock"
+    rm -rf "$TEST_REPO" "$GRAPH_HUB_TMP" "$MOCK_BIN"
+    rm -f "/tmp/graphify-${REPO_NAME}.lock"
 }
 trap cleanup EXIT
 
@@ -28,7 +30,7 @@ log_check() {
     fi
 }
 
-# Mock claude
+# Mock agent
 mkdir -p "$MOCK_BIN"
 cat > "$MOCK_BIN/claude" <<'EOF'
 #!/usr/bin/env bash
@@ -43,24 +45,24 @@ git -C "$TEST_REPO" init -q
 echo ""
 echo "=== 情境 1：graphify-out/graph.json 不存在（未初始化）==="
 > "$LOG_FILE"
-(cd "$TEST_REPO" && bash "$HOOK")
+(cd "$TEST_REPO" && GRAPH_HUB="$GRAPH_HUB_TMP" bash "$HOOK")
 log_check "log 顯示 SKIP (not initialized)" "SKIP (not initialized)"
 
 echo ""
 echo "=== 情境 2：lock 檔已存在（防重複觸發）==="
 mkdir -p "$GRAPH_DIR/graphify-out"
 echo '{}' > "$GRAPH_DIR/graphify-out/graph.json"
-touch "/tmp/graphify-test-graphify-hook-tmp.lock"
+touch "/tmp/graphify-${REPO_NAME}.lock"
 > "$LOG_FILE"
-(cd "$TEST_REPO" && bash "$HOOK")
+(cd "$TEST_REPO" && GRAPH_HUB="$GRAPH_HUB_TMP" bash "$HOOK")
 log_check "log 顯示 SKIP (lock exists)" "SKIP (lock exists)"
-rm -f "/tmp/graphify-test-graphify-hook-tmp.lock"
+rm -f "/tmp/graphify-${REPO_NAME}.lock"
 
 echo ""
 echo "=== 情境 3：正常觸發（背景執行 mock claude）==="
 > "$LOG_FILE"
-(cd "$TEST_REPO" && PATH="$MOCK_BIN:$PATH" bash "$HOOK")
-sleep 1  # 等背景 process 寫 log
+(cd "$TEST_REPO" && GRAPH_HUB="$GRAPH_HUB_TMP" PATH="$MOCK_BIN:$PATH" bash "$HOOK")
+sleep 1
 log_check "log 顯示 START" "START:.*$TEST_REPO"
 log_check "log 顯示 DONE"  "DONE:.*$TEST_REPO"
 
