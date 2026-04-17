@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# 預設值
+GRAPHIFY_AGENT="claude"
+GRAPHIFY_SKILL="graphify"
+
+# 載入使用者設定（可覆蓋預設值）
+[[ -f "$HOME/.graphify-hookrc" ]] && source "$HOME/.graphify-hookrc"
+
 LAB_ROOT="/mnt/d/lab"
 GRAPH_HUB="/mnt/d/graph-hub"
 LOG_FILE="/tmp/graphify-hook.log"
@@ -37,7 +44,7 @@ mkdir -p "$GRAPH_DIR"
 (
     cd "$GRAPH_DIR"
     echo "[$(date '+%Y-%m-%dT%H:%M:%S')] START: $REPO_ROOT -> $GRAPH_DIR" >> "$LOG_FILE"
-    claude -p "/graphify $REPO_ROOT --update" >> "$LOG_FILE" 2>&1
+    $GRAPHIFY_AGENT -p "/$GRAPHIFY_SKILL $REPO_ROOT --update" >> "$LOG_FILE" 2>&1
     echo "[$(date '+%Y-%m-%dT%H:%M:%S')] DONE: $REPO_ROOT" >> "$LOG_FILE"
     rm -f "$LOCK_FILE"
 ) &
