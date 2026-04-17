@@ -37,7 +37,7 @@ graphify-out：/mnt/d/graph-hub/<rel-path>/graphify-out/
     6. 背景執行：`cd GRAPH_DIR && claude -p "/graphify <repo-root> --update"`
     7. log 輸出到 `/tmp/graphify-hook.log`，記錄 timestamp 與 repo 路徑
 
-- [ ] **步驟 2：建立安裝腳本 `install.sh`**
+- [x] **步驟 2：建立安裝腳本 `install.sh`**
   - 用法：`./install.sh <repo-path>`
   - 動作：
     1. 確認 `<repo-path>` 是有效的 git repo
@@ -45,8 +45,8 @@ graphify-out：/mnt/d/graph-hub/<rel-path>/graphify-out/
     3. `chmod +x` 設定可執行
     4. 若已存在則提示是否覆蓋
 
-- [ ] **步驟 3：建立說明文件 README.md**
+- [x] **步驟 3：建立說明文件 README.md**
   - 記錄：前提條件、路徑規則、安裝與解除安裝、log 查看
 
-- [ ] **步驟 4：測試驗證**
+- [x] **步驟 4：測試驗證**
   - 建立測試用 git repo，模擬 merge，確認 graphify 被觸發並寫入 log
